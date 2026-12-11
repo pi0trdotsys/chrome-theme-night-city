@@ -1,0 +1,36 @@
+name: Bug report
+description: Something does not look or work as expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+  - type: input
+    attributes:
+      label: Theme version
+      description: The version in theme/manifest.json or the commit hash
+      placeholder: "e.g. 1.5"
+  - type: input
+    attributes:
+      label: Chrome version and OS
+      description: Find it at chrome://version
+      placeholder: "e.g. Chrome 131, Windows 11"
+  - type: input
+    attributes:
+      label: Screen resolution
+      description: Useful for new tab background issues
+      placeholder: "e.g. 3440x1440"
+  - type: textarea
+    attributes:
+      label: Screenshots
+      description: Optional. Drop an image, and hide anything personal first.

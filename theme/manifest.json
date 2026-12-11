@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Night City Raw Yellow",
+  "version": "1.5",
+  "description": "Surowy, żółty motyw inspirowany Cyberpunkiem 2077: czarna ramka, zdarta żółta belka narzędzi, hazard stripes i miasto o zmierzchu na nowej karcie.",
+  "theme": {
+    "images": {
+      "theme_frame": "images/frame.png",
+      "theme_frame_inactive": "images/frame.png",
+      "theme_frame_incognito": "images/frame.png",
+      "theme_frame_incognito_inactive": "images/frame.png",
+      "theme_toolbar": "images/toolbar.png",
+      "theme_tab_background": "images/tab_bg.png",
+      "theme_ntp_background": "images/ntp_bg.png"
+    },
+    "colors": {
+      "frame": [11, 11, 8],
+      "frame_inactive": [18, 18, 12],
+      "frame_incognito": [20, 0, 6],
+      "frame_incognito_inactive": [28, 4, 12],
+      "toolbar": [252, 238, 9],
+      "toolbar_text": [10, 10, 6],
+      "toolbar_button_icon": [10, 10, 6],
+      "tab_text": [10, 10, 6],
+      "tab_background_text": [252, 238, 9],
+      "tab_background_text_inactive": [160, 150, 8],
+      "bookmark_text": [10, 10, 6],
+      "omnibox_background": [10, 10, 6],
+      "omnibox_text": [252, 238, 9],
+      "button_background": [255, 0, 60],
+      "ntp_background": [11, 11, 8],
+      "ntp_text": [252, 238, 9],
+      "ntp_link": [0, 240, 255],
+      "ntp_header": [255, 0, 60],
+      "ntp_section": [18, 18, 8],
+      "ntp_section_text": [252, 238, 9],
+      "ntp_section_link": [0, 240, 255],
+      "toolbar_top_separator": [10, 10, 6],
+      "toolbar_bottom_separator": [10, 10, 6],
+      "toolbar_vertical_separator": [10, 10, 6]
+    },
+    "tints": {
+      "buttons": [0.15, 0.05, 0.05],
+      "frame_inactive": [-1, -1, 0.7]
+    },
+    "properties": {
+      "ntp_background_alignment": "bottom",
+      "ntp_background_repeat": "no-repeat",
+      "ntp_logo_alternate": 1
+    }
+  }
+}
