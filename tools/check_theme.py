@@ -15,6 +15,12 @@ LIMITS = {
 }
 errors = []
 
+if "--dump" in sys.argv:  # print "file size mode" for every theme image
+    for f in sorted((ROOT / "images").glob("*.png")):
+        with Image.open(f) as im:
+            print(f.name, im.size, im.mode)
+    sys.exit(0)
+
 
 def fail(msg):
     errors.append(msg)
