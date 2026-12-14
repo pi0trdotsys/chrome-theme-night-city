@@ -1,6 +1,13 @@
-"""Sanity checks for the Chrome theme: manifest, referenced images, PNG validity and sizes."""
+"""Sanity checks for the Chrome theme: manifest, referenced images, PNG validity and sizes.
+
+--reproduce additionally runs tools/generate_images.py in a scratch directory and
+requires every generated file to be byte-identical (SHA-256) to the committed one.
+"""
+import hashlib
 import json
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from PIL import Image
@@ -13,7 +20,45 @@ LIMITS = {
     "theme_tab_background": (4096, 1024),
     "theme_ntp_background": (4096, 2160),
 }
+REPO = ROOT.parent
+GENERATED = [  # every file tools/generate_images.py writes, relative to the repo root
+    "theme/images/frame.png",
+    "theme/images/ntp_bg.png",
+    "theme/images/tab_bg.png",
+    "theme/images/toolbar.png",
+    "docs/screenshots/new-tab-background.png",
+]
 errors = []
+
+
+def sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def reproduce():
+    """Regenerate into a temp dir and compare exact bytes with the committed images."""
+    bad = []
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(
+            [sys.executable, str(REPO / "tools" / "generate_images.py")],
+            cwd=tmp, check=True,
+        )
+        for rel in GENERATED:
+            want, got = sha256(REPO / rel), sha256(Path(tmp) / rel)
+            status = "ok" if want == got else "MISMATCH"
+            print(f"{status} {rel} committed={want[:16]} regenerated={got[:16]}")
+            if want != got:
+                bad.append(rel)
+    if bad:
+        print("ERROR: regenerated images differ from committed ones: " + ", ".join(bad))
+        print("Run `python tools/generate_images.py` and commit the result.")
+        sys.exit(1)
+    print("reproducible OK")
+    sys.exit(0)
+
+
+if "--reproduce" in sys.argv:
+    reproduce()
 
 if "--dump" in sys.argv:  # print "file size mode" for every theme image
     for f in sorted((ROOT / "images").glob("*.png")):
