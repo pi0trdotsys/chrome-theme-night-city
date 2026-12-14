@@ -1,13 +1,69 @@
-import random, math, os
+"""Generate the theme images.
+
+The output is byte-for-byte reproducible on Windows, macOS and Linux with the
+pinned Pillow. Everything that used to vary between platforms is pinned here:
+
+* noise: Image.effect_noise() uses the C library rand(), which differs between
+  glibc, macOS and MSVC. grain() builds noise from seeded Mersenne Twister
+  bytes (Python's random module is specified and identical everywhere).
+* randomness: one explicit Random(SEED) instead of the shared global state,
+  plus a separate seeded stream for every grain() call.
+* floating point: the few values derived with pow() (libm, may differ in the
+  last bit) are floored via floor_safe(), which refuses values too close to an
+  integer boundary for the result to depend on the last bit.
+* fonts: ImageFont.load_default(size) uses the TrueType font bundled inside
+  Pillow instead of C:/Windows/Fonts files that only exist on Windows.
+* PNG encoding: a single save_png() with no metadata or timestamps and the
+  zlib Z_RLE strategy. The match-finding strategies (default, filtered, fixed)
+  of Pillow's bundled zlib-ng produce different compressed bytes for identical
+  pixels on Linux versus Windows/macOS, at every level except 0. Z_RLE does no
+  hash-chain matching and gives identical bytes everywhere, at the cost of
+  larger files (about 8.9 MB instead of 6.1 MB for ntp_bg.png).
+"""
+import math, os, random
 from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageFont
-random.seed(2077)
+
+SEED = 2077
+rng = random.Random(SEED)
 OUT = "theme/images"
 os.makedirs(OUT, exist_ok=True)
 os.makedirs("docs/screenshots", exist_ok=True)
 Y = (252, 238, 9)
 
+_grain_calls = 0
+
+
 def grain(size, sigma=40):
-    return Image.effect_noise(size, sigma).convert("RGB")
+    """Deterministic gaussian-like noise centred on 128 (replaces Image.effect_noise).
+
+    Averages four uniform byte planes (sd about 37, mean 127.5) and rescales the
+    deviation to roughly `sigma` using integer arithmetic only.
+    """
+    global _grain_calls
+    _grain_calls += 1
+    r = random.Random(f"{SEED}/grain/{_grain_calls}")
+    n = size[0] * size[1]
+    planes = [Image.frombytes("L", size, r.randbytes(n)) for _ in range(4)]
+    a = ImageChops.add(planes[0], planes[1], scale=2.0)
+    b = ImageChops.add(planes[2], planes[3], scale=2.0)
+    g = ImageChops.add(a, b, scale=2.0)
+    lut = [min(255, max(0, 128 + ((v - 128) * sigma) // 37)) for v in range(256)]
+    return g.point(lut).convert("RGB")
+
+
+def floor_safe(x):
+    """int(x) for a pow()-derived float, valid only if the last bit cannot matter."""
+    if 0 <= x < 1e-6:  # pow of a non-negative base is never negative: floor is 0
+        return 0
+    frac = x - math.floor(x)
+    if min(frac, 1 - frac) < 1e-6:
+        raise ValueError(f"{x!r} too close to an integer boundary for portable flooring")
+    return math.floor(x)
+
+
+def save_png(im, path):
+    """Single place for PNG encoding: fixed options, no metadata, no timestamps."""
+    im.save(path, format="PNG", compress_level=9, compress_type=3, optimize=False)  # 3 = Z_RLE
 
 def overlay_noise(img, strength=0.12, sigma=50):
     n = grain(img.size, sigma)
@@ -31,7 +87,8 @@ bg = Image.new("RGB", (W, H))
 px = ImageDraw.Draw(bg)
 for y in range(H):
     t = y / H
-    c = (int(9 + 40 * t**2.2), int(9 + 36 * t**2.2), int(6 + 2 * t))
+    k = t**2.2
+    c = (9 + floor_safe(40 * k), 9 + floor_safe(36 * k), 6 + (2 * y) // H)
     px.line([(0, y), (W, y)], fill=c)
 
 # yellow sun glow
@@ -53,7 +110,7 @@ bg.paste(Image.blend(Image.new("RGB", (W, H), (0,0,0)), disc, 0.9), (0,0), mask)
 
 # skyline layers
 def skyline(base_y, hmin, hmax, wmin, wmax, color, windows=0.0, seed=0):
-    rnd = random.Random(seed)
+    rnd = random.Random(f"{SEED}/skyline/{seed}")
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     x = -20
@@ -99,20 +156,18 @@ for (ax, ay, sx, sy) in [(40, 40, 1, 1), (W - 40, 40, -1, 1)]:
     cb.line([(ax, ay), (ax + 120*sx, ay)], fill=Y, width=4)
     cb.line([(ax, ay), (ax, ay + 120*sy)], fill=Y, width=4)
 # tiny tech text
-try:
-    f = ImageFont.truetype("C:/Windows/Fonts/consola.ttf", 28)
-    fb = ImageFont.truetype("C:/Windows/Fonts/impact.ttf", 40)
-except Exception:
-    f = fb = ImageFont.load_default()
+# Bundled font (no system fonts): identical glyphs on every platform.
+f = ImageFont.load_default(28)
+fb = ImageFont.load_default(40)
 cb.text((60, 160), "SYS//NETRUNNER  ::  ICE BREAKER ONLINE", font=f, fill=(252, 238, 9))
 cb.text((W - 560, 160), "NIGHT CITY  //  NO FUTURE", font=f, fill=(0, 240, 255))
 cb.text((60, H - 120), "WAKE THE F*** UP", font=fb, fill=Y)
 
 # chromatic glitch slices
 for _ in range(5):
-    y0 = random.randint(300, H - 220)
-    hh = random.randint(4, 18)
-    shift = random.randint(-70, 70)
+    y0 = rng.randint(300, H - 220)
+    hh = rng.randint(4, 18)
+    shift = rng.randint(-70, 70)
     strip = bg.crop((0, y0, W, y0 + hh))
     bg.paste(strip, (shift, y0))
     r, gch, b = strip.split()
@@ -131,7 +186,7 @@ vig = Image.new("L", (W, H), 0)
 ImageDraw.Draw(vig).ellipse([-W*0.2, -H*0.3, W*1.2, H*1.3], fill=255)
 vig = vig.filter(ImageFilter.GaussianBlur(180))
 bg = Image.composite(bg, Image.new("RGB", (W, H), (0, 0, 0)), vig.point(lambda v: int(120 + v*0.53)))
-bg.save(f"{OUT}/ntp_bg.png")
+save_png(bg, f"{OUT}/ntp_bg.png")
 
 # ---------- frame (tab strip) ----------
 FW, FH = 640, 120
@@ -139,18 +194,18 @@ fr = Image.new("RGB", (FW, FH), (11, 11, 8))
 fr = ImageChops.add(fr, grain((FW, FH), 40).point(lambda v: max(0, v - 120)//3))
 d = ImageDraw.Draw(fr)
 for _ in range(40):   # scratches
-    x = random.randint(0, FW); y = random.randint(0, FH)
-    d.line([(x, y), (x + random.randint(10, 60), y + random.randint(-3, 3))], fill=(34, 32, 10), width=1)
+    x = rng.randint(0, FW); y = rng.randint(0, FH)
+    d.line([(x, y), (x + rng.randint(10, 60), y + rng.randint(-3, 3))], fill=(34, 32, 10), width=1)
 for _ in range(6):    # glitch dashes
-    x = random.randint(0, FW - 60); y = random.randint(0, FH - 10)
-    d.rectangle([x, y, x + random.randint(10, 50), y + 2], fill=(120, 112, 5))
+    x = rng.randint(0, FW - 60); y = rng.randint(0, FH - 10)
+    d.rectangle([x, y, x + rng.randint(10, 50), y + 2], fill=(120, 112, 5))
 fr.paste(hazard(FW, 6, 12), (0, FH - 6))
-fr.save(f"{OUT}/frame.png")
+save_png(fr, f"{OUT}/frame.png")
 
 # inactive tab bg
 tb = Image.new("RGB", (FW, FH), (22, 21, 6))
 tb = ImageChops.add(tb, grain((FW, FH), 40).point(lambda v: max(0, v - 118)//3))
-tb.save(f"{OUT}/tab_bg.png")
+save_png(tb, f"{OUT}/tab_bg.png")
 
 # ---------- toolbar (yellow, worn) ----------
 TW, TH = 640, 120
@@ -160,13 +215,13 @@ tl = ImageChops.subtract(tl, nz.point(lambda v: max(0, v - 150) // 3))
 tl = ImageChops.add(tl, nz.point(lambda v: max(0, 120 - v)//14))
 d = ImageDraw.Draw(tl)
 for _ in range(18):  # worn paint specks
-    x = random.randint(0, TW); y = random.randint(0, TH)
-    s = random.randint(1, 3)
-    d.rectangle([x, y, x + s, y + random.randint(0, 2)], fill=(205, 192, 6))
+    x = rng.randint(0, TW); y = rng.randint(0, TH)
+    s = rng.randint(1, 3)
+    d.rectangle([x, y, x + s, y + rng.randint(0, 2)], fill=(205, 192, 6))
 for _ in range(14):   # scratches
-    x = random.randint(0, TW); y = random.randint(0, TH)
-    d.line([(x, y), (x + random.randint(15, 90), y + random.randint(-2, 2))], fill=(228, 214, 8), width=1)
-tl.save(f"{OUT}/toolbar.png")
+    x = rng.randint(0, TW); y = rng.randint(0, TH)
+    d.line([(x, y), (x + rng.randint(15, 90), y + rng.randint(-2, 2))], fill=(228, 214, 8), width=1)
+save_png(tl, f"{OUT}/toolbar.png")
 print("ok")
 
 # ---------- fade the new tab image into the flat page colour ----------
@@ -178,9 +233,9 @@ fade = 700
 edge = Image.new("L", (nw, 1), 255)
 ep = edge.load()
 for x in range(fade):
-    v = int(255 * (x / fade) ** 1.6)
+    v = floor_safe(255 * (x / fade) ** 1.6)
     ep[x, 0] = v
     ep[nw - 1 - x, 0] = v
 ntp = Image.composite(ntp, Image.new("RGB", (nw, nh), (11, 11, 8)), edge.resize((nw, nh)))
-ntp.save(f"{OUT}/ntp_bg.png", optimize=True)
-ntp.resize((1600, 600)).save("docs/screenshots/new-tab-background.png", optimize=True)
+save_png(ntp, f"{OUT}/ntp_bg.png")
+save_png(ntp.resize((1600, 600), Image.Resampling.LANCZOS), "docs/screenshots/new-tab-background.png")
