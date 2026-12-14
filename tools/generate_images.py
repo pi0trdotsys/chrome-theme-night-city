@@ -13,8 +13,12 @@ pinned Pillow. Everything that used to vary between platforms is pinned here:
   integer boundary for the result to depend on the last bit.
 * fonts: ImageFont.load_default(size) uses the TrueType font bundled inside
   Pillow instead of C:/Windows/Fonts files that only exist on Windows.
-* PNG encoding: a single save_png() with fixed compress_level and no metadata
-  or timestamps.
+* PNG encoding: a single save_png() with no metadata or timestamps and the
+  zlib Z_RLE strategy. The match-finding strategies (default, filtered, fixed)
+  of Pillow's bundled zlib-ng produce different compressed bytes for identical
+  pixels on Linux versus Windows/macOS, at every level except 0. Z_RLE does no
+  hash-chain matching and gives identical bytes everywhere, at the cost of
+  larger files (about 8.9 MB instead of 6.1 MB for ntp_bg.png).
 """
 import math, os, random
 from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageFont
@@ -59,7 +63,7 @@ def floor_safe(x):
 
 def save_png(im, path):
     """Single place for PNG encoding: fixed options, no metadata, no timestamps."""
-    im.save(path, format="PNG", compress_level=9, optimize=False)
+    im.save(path, format="PNG", compress_level=9, compress_type=3, optimize=False)  # 3 = Z_RLE
 
 def overlay_noise(img, strength=0.12, sigma=50):
     n = grain(img.size, sigma)
