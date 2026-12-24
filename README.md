@@ -1,56 +1,95 @@
+<div align="center">
+
 # Night City Chrome Theme
 
-**Raw yellow Chrome theme inspired by Cyberpunk 2077 · Surowy, żółty motyw Chrome inspirowany Cyberpunkiem 2077**
+**A raw yellow-on-black theme for Google Chrome, inspired by Cyberpunk 2077.**
 
 🇬🇧 English · [🇵🇱 Polski](README.pl.md)
 
+[![CI](https://github.com/pi0trdotsys/chrome-theme-night-city/actions/workflows/ci.yml/badge.svg)](https://github.com/pi0trdotsys/chrome-theme-night-city/actions/workflows/ci.yml)
+![Chrome](https://img.shields.io/badge/Chrome-theme-4285F4?logo=googlechrome&logoColor=white)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 [![License](https://img.shields.io/github/license/pi0trdotsys/chrome-theme-night-city)](LICENSE)
-![Chrome](https://img.shields.io/badge/browser-Chrome-4285F4)
-![Python](https://img.shields.io/badge/generator-Python-3776AB)
 
-A gritty yellow-on-black theme for Google Chrome. Worn yellow toolbar, black frame with hazard stripes, and a night city skyline with a glowing sun on the new tab page.
+[Install](#getting-started) · [Change the images](#make-your-own-version) · [Report a problem](https://github.com/pi0trdotsys/chrome-theme-night-city/issues)
 
-![New tab background](docs/screenshots/new-tab-background.png)
+</div>
+
+Worn yellow toolbar, black window frame with hazard stripes, and a night skyline with a glowing sun on every new tab. The artwork is original. A script draws it, so you can change it and build your own version.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/new-tab-background.png" alt="New tab background: black city skyline with lit windows in front of a large yellow sun, with glitch lines and a hazard stripe at the bottom" width="100%"><br>
+  <sub>Background of the new tab page</sub>
+</p>
+
+| Window frame | Toolbar |
+|:---:|:---:|
+| <img src="theme/images/frame.png" alt="Black scratched texture with short yellow dashes and a yellow and black hazard stripe along the bottom edge" width="400"> | <img src="theme/images/toolbar.png" alt="Bright yellow texture with fine scratches and specks of worn paint" width="400"> |
 
 ## Features
 
-- Black window frame with scratches and a hazard stripe along the tab strip.
-- Worn, raw yellow (`#FCEE09`) toolbar and bookmarks bar with black text.
-- Black address bar with yellow text.
-- New tab background: skyline, sun, scanlines and glitch slices, fading into the page colour so wide screens show no hard bars.
-- Cyan links and red headings on the new tab page.
+- **Black window frame** with scratches and a hazard stripe along the tabs.
+- **Worn yellow toolbar and bookmarks bar** (`#FCEE09`) with black text.
+- **Black address bar** with yellow text.
+- **City on the new tab page:** skyline, sun, scan lines and glitches. The edges fade into the page colour, so wide screens show no hard bars.
+- **Matching details:** cyan links and red headings on the new tab page.
+- **Only pictures and colours.** The theme has no code that runs in the browser.
 
-## Installation
+## Getting started
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and select the [`theme`](theme) folder.
-3. To go back, open `chrome://settings/appearance` and reset the theme.
+### Install
 
-If you change the files and reload, bump `version` in [`theme/manifest.json`](theme/manifest.json). Chrome caches a built theme per version.
+1. Download the project: `git clone https://github.com/pi0trdotsys/chrome-theme-night-city.git`, or **Code → Download ZIP** on GitHub and unpack it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the [`theme`](theme) folder.
 
-## Regenerating the images
+Keep the folder on your disk, because Chrome loads the theme from it.
 
-The images are generated, not drawn by hand.
+### Update
+
+Run `git pull`, then load the `theme` folder again.
+
+### Remove
+
+Open `chrome://settings/appearance` and reset the theme.
+
+## Make your own version
+
+The images are drawn by a script, not by hand. You need Python 3.12.
 
 ```bash
-pip install pillow
+pip install --require-hashes -r tools/requirements.txt
 python tools/generate_images.py
+python tools/check_theme.py
 ```
 
-Run it from the repository root. It rewrites `theme/images/*.png` and `docs/screenshots/new-tab-background.png`. The new tab image is 3840x1440; the script uses Windows fonts (`impact.ttf`, `consola.ttf`) when available and falls back to the default font.
+Run the commands in the main folder. The first script replaces the pictures in `theme/images` and the preview in `docs/screenshots`. The second one checks the manifest and the images. The new tab picture is 3840×1440.
 
-## Project structure
+After any change, raise `version` in [`theme/manifest.json`](theme/manifest.json) before you load the theme again. Chrome remembers the built theme for each version.
 
-```text
-theme/                  the Chrome theme (manifest.json + images)
-tools/                  image generator (Python, Pillow)
-docs/screenshots/       preview used in this README
+## Tech stack
+
+- Chrome theme, Manifest V3
+- Python and Pillow for the images
+
+## Development
+
+```
+theme/                  the theme: manifest.json and images
+tools/                  image generator and checks
+docs/screenshots/       preview for this README
 ```
 
-## Notes
+The script gives exactly the same files on Windows, macOS and Linux. [CI](.github/workflows/ci.yml) checks this on all three systems, so commit the regenerated images together with your change. You can run the same test with `python tools/check_theme.py --reproduce`.
 
-Fan-made and not affiliated with or endorsed by CD PROJEKT RED. The art is original and generated by the script.
+## Project status
+
+Ready to use. You load the theme from a folder, because there is no packaged release.
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+[MIT](LICENSE)
+
+Fan-made project, not affiliated with or endorsed by CD PROJEKT RED. The artwork is original and generated by the script.
